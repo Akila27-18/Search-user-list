@@ -1,45 +1,60 @@
 import { useState, useEffect } from "react";
 
-export default function AutoCounter() {
-  const [count, setCount] = useState(0);
-  const [running, setRunning] = useState(true);
+export default function SearchUserList() {
+  const [users, setUsers] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [query, setQuery] = useState("");
 
-  // Auto increment when running
+  // Fetch users from API
   useEffect(() => {
-    if (!running) return; // stop if paused
+    fetch("https://jsonplaceholder.typicode.com/users")
+      .then((res) => res.json())
+      .then((data) => {
+        setUsers(data);
+        setLoading(false);
+      })
+      .catch((err) => {
+        console.error("Error fetching users:", err);
+        setLoading(false);
+      });
+  }, []);
 
-    const interval = setInterval(() => {
-      setCount((prev) => prev + 1);
-    }, 1000);
-
-    return () => clearInterval(interval); // cleanup
-  }, [running]);
+  // Filter users by search query
+  const filteredUsers = users.filter((user) =>
+    user.name.toLowerCase().includes(query.toLowerCase()) ||
+    user.email.toLowerCase().includes(query.toLowerCase())
+  );
 
   return (
-    <div className="flex flex-col items-center justify-center min-h-screen bg-gray-100 p-6">
-      <h1 className="text-3xl font-bold mb-4">Auto Counter</h1>
-      <p className="text-xl mb-6">Count: {count}</p>
+    <div className="flex flex-col items-center min-h-screen bg-gray-100 p-6">
+      <h1 className="text-3xl font-bold mb-4">Search User List</h1>
 
-      <div className="flex gap-4">
-        <button
-          onClick={() => setRunning(true)}
-          className="px-4 py-2 bg-green-500 text-white rounded-2xl shadow-md hover:bg-green-600"
-        >
-          Start
-        </button>
-        <button
-          onClick={() => setRunning(false)}
-          className="px-4 py-2 bg-red-500 text-white rounded-2xl shadow-md hover:bg-red-600"
-        >
-          Pause
-        </button>
-        <button
-          onClick={() => setCount(0)}
-          className="px-4 py-2 bg-blue-500 text-white rounded-2xl shadow-md hover:bg-blue-600"
-        >
-          Reset
-        </button>
-      </div>
+      <input
+        type="text"
+        placeholder="Search by name or email..."
+        value={query}
+        onChange={(e) => setQuery(e.target.value)}
+        className="mb-6 p-2 border rounded-xl w-full max-w-lg shadow-sm"
+      />
+
+      {loading ? (
+        <p className="text-lg">Loading users...</p>
+      ) : filteredUsers.length > 0 ? (
+        <ul className="bg-white shadow-md rounded-2xl p-6 w-full max-w-lg">
+          {filteredUsers.map((user) => (
+            <li
+              key={user.id}
+              className="p-3 border-b last:border-none hover:bg-gray-50 transition"
+            >
+              <p className="font-semibold">{user.name}</p>
+              <p className="text-sm text-gray-600">{user.email}</p>
+              <p className="text-sm text-gray-500">{user.company.name}</p>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="text-gray-600">No users found.</p>
+      )}
     </div>
   );
 }
